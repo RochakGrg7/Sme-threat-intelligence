@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>History – Open Source Threat Intelligence for SMEs</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background:#0d1117; color:#fff; }
+    .navbar { background:#161b22; border-bottom:1px solid #30363d; }
+    .navbar-brand { color:#58a6ff !important; font-weight:600; }
+    .card { background:#161b22; border:1px solid #30363d; }
+    table { color:#fff; }
+    th, td { border-color:#30363d !important; }
+    .btn-outline-primary { border-color:#58a6ff; color:#58a6ff; }
+    .btn-outline-primary:hover { background:#58a6ff; color:#0d1117; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="/">Open Source Threat Intelligence for SMEs</a>
+    <div class="ms-auto d-flex gap-2">
+      {% if session.get('logged_in') %}
+        <a class="btn btn-outline-primary btn-sm" href="/">Lookup</a>
+        <a class="btn btn-outline-danger btn-sm" href="/logout">Logout</a>
+      {% else %}
+        <a class="btn btn-outline-primary btn-sm" href="/login">Login</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<div class="container py-4">
+  <h2 class="mb-3">Lookup History</h2>
+
+  <div class="card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-dark table-striped table-hover m-0">
+          <thead>
+            <tr>
+              <th style="width:40%">IOC</th>
+              <th style="width:25%">Threat Score</th>
+              <th style="width:35%">Timestamp (UTC)</th>
+            </tr>
+          </thead>
+<thead class="table-dark">
+<tr>
+<th>IOC</th>
+<th>Threat Score</th>
+<th>Date</th>
+</tr>
+</thead>
+          <tbody>
+            {% if history and history|length > 0 %}
+              {% for r in history %}
+              <tr>
+                <td>{{ r["ioc"] }}</td>
+                <td>{{ r["threat_score"] }}</td>
+                <td>{{ r["date"] }}</td>
+<td>
+<form method="POST" action="/delete_history/{{ r['id'] }}" style="display:inline;">
+<button type="submit" class="btn btn-danger btn-sm">Delete</button>
+</form>
+</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="3" class="text-center py-4">No lookups yet.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
+

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Source Threat Intelligence for SMEs</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='theme.css') }}" rel="stylesheet">
+<style>
+  body { 
+    padding: 2rem 0; 
+    background-color: #0d1117; 
+    color: #ffffff; 
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+  .card { 
+    background: #161b22; 
+    border: 1px solid #30363d; 
+    border-radius: 10px;
+    color: #ffffff; /* Force all text in cards to be white */
+  }
+  .navbar { 
+    background-color: #161b22 !important; 
+    border-bottom: 1px solid #30363d;
+  }
+  .navbar-brand { color: #58a6ff !important; font-weight: bold; }
+  .navbar .btn { border-color: #58a6ff; color: #58a6ff; }
+  .navbar .btn:hover { background-color: #58a6ff; color: #0d1117; }
+  .card-title { color: #58a6ff; font-weight: bold; }
+  .badge { font-size: 1rem; padding: 0.4em 0.7em; }
+  .json pre { 
+    max-height: 45vh; 
+    overflow:auto; 
+    background-color: #0d1117; 
+    color: #ffffff; 
+    border: 1px solid #30363d; 
+    padding: 10px; 
+    border-radius: 6px; 
+  }
+  .score-pill { font-size: 1.1rem; }
+  .btn-primary {
+    background-color: #238636;
+    border-color: #238636;
+  }
+  .btn-primary:hover {
+    background-color: #2ea043;
+    border-color: #2ea043;
+  }
+  small, .text-muted, p, strong, span { color: #ffffff !important; }
+</style>
+
+</head>
+<body>
+<nav class="navbar navbar-expand-lg bg-body-tertiary">
+  <div class="container">
+    <a class="navbar-brand fw-semibold" href="/">Open Source Threat Intelligence for SMEs</a>
+
+    <div class="ms-auto d-flex gap-2">
+      <a class="btn btn-outline-secondary btn-sm" href="/dashboard">Dashboard</a>
+      <a class="btn btn-outline-secondary btn-sm" href="/bulk">Bulk</a>
+      <a class="btn btn-outline-secondary btn-sm" href="/history">History</a>
+      <a class="btn btn-outline-danger btn-sm" href="/logout">Logout</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-4">
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title mb-3">IOC Lookup</h5>
+      <form class="row g-2" method="POST">
+        <div class="col-sm-10">
+          <input class="form-control form-control-lg bg-dark text-white border-secondary" type="text" name="ioc"
+                 placeholder="Enter domain, IPv4, or hash" value="{{ ioc|default('') }}">
+        </div>
+        <div class="col-sm-2 d-grid">
+          <button class="btn btn-primary btn-lg" type="submit">Check</button>
+        </div>
+      </form>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="mt-3">
+            {% for category, msg in messages %}
+              <div class="alert alert-{{ category }} mt-3">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+    </div>
+  </div>
+
+  {% if threat and ioc %}
+  <div class="card mt-4 shadow-sm">
+    <div class="card-body d-flex justify-content-between align-items-center">
+      <div>
+        <h5 class="mb-1">Threat Score</h5>
+        <small>Combined from VirusTotal, Shodan, and AbuseIPDB.</small>
+      </div>
+      <span class="badge text-bg-{% if threat.label=='Malicious' %}danger{% elif threat.label=='Suspicious' %}warning{% else %}success{% endif %} score-pill">
+        {{ threat.label }} ({{ threat.score }}/100)
+      </span>
+<form method="POST" action="/trigger_alert" class="mt-2">
+  <input type="hidden" name="ioc" value="{{ ioc }}">
+  <button class="btn btn-warning btn-sm" type="submit">Send Alert</button>
+</form>
+
+    </div>
+    <div class="card-footer">
+      <form method="POST" action="/export" class="d-flex gap-2">
+        <input type="hidden" name="ioc" value="{{ ioc }}">
+        <button name="format" value="csv" type="submit" class="btn btn-outline-secondary">Export CSV</button>
+        <button name="format" value="pdf" type="submit" class="btn btn-outline-secondary">Export PDF</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if vt_result %}
+  <div class="card mt-4 shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title">VirusTotal</h5>
+      {% if vt_result.ok %}
+        {% set v = vt_result.verdict %}
+        <p class="mb-2">
+          <span class="badge text-bg-danger">Malicious {{ v.malicious }}</span>
+          <span class="badge text-bg-warning text-dark">Suspicious {{ v.suspicious }}</span>
+          <span class="badge text-bg-success">Harmless {{ v.harmless }}</span>
+          <span class="badge bg-secondary text-white">Undetected {{ v.undetected }}</span>
+        </p>
+        <div class="json">
+          <details>
+            <summary>Raw VT JSON</summary>
+            <pre>{{ vt_result.raw | tojson(indent=2) }}</pre>
+          </details>
+        </div>
+      {% else %}
+        <div class="alert alert-danger">{{ vt_result.error }}</div>
+        <pre class="json">{{ vt_result.detail | tojson(indent=2) }}</pre>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if shodan_result %}
+  <div class="card mt-4 shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title">Shodan</h5>
+      {% if shodan_result.ok %}
+        <p><strong>IP:</strong> {{ shodan_result.summary.ip }}
+           &nbsp; <strong>Org:</strong> {{ shodan_result.summary.org or '—' }}
+           &nbsp; <strong>Country:</strong> {{ shodan_result.summary.country or '—' }}</p>
+        <p><strong>Open ports ({{ shodan_result.summary.port_count }}):</strong> {{ shodan_result.summary.open_ports }}</p>
+        <p><strong>Vulnerabilities:</strong> {{ shodan_result.summary.vuln_count }}
+           &nbsp; <strong>Last seen:</strong> {{ shodan_result.summary.last_update or '—' }}</p>
+        <div class="json">
+          <details>
+            <summary>Raw Shodan JSON</summary>
+            <pre>{{ shodan_result.raw | tojson(indent=2) }}</pre>
+          </details>
+        </div>
+      {% elif shodan_result.skip %}
+        <div class="alert alert-info">Shodan skipped: {{ shodan_result.reason }}</div>
+      {% else %}
+        <div class="alert alert-danger">{{ shodan_result.error }}</div>
+        <pre class="json">{{ shodan_result.detail | tojson(indent=2) }}</pre>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if abuseipdb_result %}
+  <div class="card mt-4 mb-5 shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title">AbuseIPDB</h5>
+      {% if abuseipdb_result.ok %}
+        <p><strong>IP:</strong> {{ abuseipdb_result.summary.ip }}
+           &nbsp; <strong>Country:</strong> {{ abuseipdb_result.summary.country or '—' }}
+           &nbsp; <strong>ISP:</strong> {{ abuseipdb_result.summary.isp or '—' }}</p>
+        <p><strong>Abuse Confidence:</strong> {{ abuseipdb_result.summary.abuseConfidenceScore }}%
+           &nbsp; <strong>Total Reports:</strong> {{ abuseipdb_result.summary.totalReports }}
+           &nbsp; <strong>Usage:</strong> {{ abuseipdb_result.summary.usageType or '—' }}</p>
+        <div class="json">
+          <details>
+            <summary>Raw AbuseIPDB JSON</summary>
+            <pre>{{ abuseipdb_result.raw | tojson(indent=2) }}</pre>
+          </details>
+        </div>
+      {% elif abuseipdb_result.skip %}
+        <div class="alert alert-info">AbuseIPDB skipped: {{ abuseipdb_result.reason }}</div>
+      {% else %}
+        <div class="alert alert-danger">{{ abuseipdb_result.error }}</div>
+        <pre class="json">{{ abuseipdb_result.detail | tojson(indent=2) }}</pre>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Bulk IOC Lookup - Open Source Threat Intelligence for SMEs</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='theme.css') }}" rel="stylesheet">
+<style>
+  body { background-color: #121212; color: #f5f5f5; font-family: Arial, sans-serif; }
+  .navbar { background-color: #1c1c1c !important; }
+  .navbar-brand, .btn-outline-secondary, .btn-outline-danger {
+    color: #f5f5f5 !important;
+  }
+  .navbar a:hover { color: #ffd166 !important; }
+  .card { background-color: #1e1e1e; border: 1px solid #333; }
+  .form-control, .form-select {
+    background-color: #222 !important;
+    color: #ffffff !important;
+    border-color: #555;
+  }
+  .form-control::placeholder { color: #aaa !important; }
+  .form-text { color: #f5f5f5 !important; } /* Fix for light text */
+  .btn-primary { background-color: #006d77; border: none; }
+  .btn-primary:hover { background-color: #005259; }
+  .table { color: #ddd; }
+  .table-striped>tbody>tr:nth-of-type(odd)>* {
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+  .table-hover tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+  h4, h5, h6, label { color: #f5f5f5; }
+</style>
+
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand fw-semibold" href="/">Threat Intel for SMEs</a>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary btn-sm" href="/history">History</a>
+      <a class="btn btn-outline-secondary btn-sm" href="/dashboard">Dashboard</a>
+      <a class="btn btn-outline-secondary btn-sm" href="/bulk">Bulk</a>
+      <a class="btn btn-outline-danger btn-sm" href="/logout">Logout</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container my-4">
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <h4 class="card-title mb-3">Bulk IOC Lookup</h4>
+      <p class="mb-3">
+        Paste domains/IPs (one per line) or upload a CSV (first column used).  
+        We’ll run VT/Shodan/AbuseIPDB and save results to History.
+      </p>
+
+      {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+      {% endif %}
+
+      <form method="POST" enctype="multipart/form-data" class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Paste IOCs</label>
+          <textarea class="form-control" name="ioc_list" rows="8" placeholder="example.com
+8.8.8.8
+1.2.3.4"></textarea>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Or upload CSV</label>
+          <input class="form-control" type="file" name="csv_file" accept=".csv">
+          <div class="form-text">We’ll read the first column.</div>
+        </div>
+        <div class="col-12 d-grid d-sm-block">
+          <button class="btn btn-primary">Run Bulk Lookup</button>
+          {% if results and results|length > 0 %}
+            <a href="/bulk/csv" class="btn btn-outline-secondary ms-sm-2 mt-2 mt-sm-0">Download CSV</a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if results and results|length > 0 %}
+  <div class="card shadow-sm mt-4">
+    <div class="card-body">
+      <h5 class="card-title">Results</h5>
+      <div class="table-responsive">
+        <table class="table table-sm table-striped table-hover align-middle">
+          <thead>
+            <tr>
+              <th>IOC</th>
+              <th>Label</th>
+              <th>Score</th>
+              <th>VT Mal</th>
+              <th>VT Susp</th>
+              <th>VT Harmless</th>
+              <th>Abuse Score</th>
+              <th>Shodan Ports</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in results %}
+              <tr>
+                <td class="text-break">{{ r.ioc }}</td>
+                <td>
+                  {% set lbl = r.label or '—' %}
+                  <span class="badge
+                    {% if lbl=='Malicious' %} text-bg-danger
+                    {% elif lbl=='Suspicious' %} text-bg-warning text-dark
+                    {% elif lbl=='Harmless' %} text-bg-success
+                    {% else %} text-bg-secondary {% endif %}">
+                    {{ lbl }}
+                  </span>
+                </td>
+                <td>{{ r.score or 0 }}/100</td>
+                <td>{{ r.vt_mal if r.vt_mal is not none else '—' }}</td>
+                <td>{{ r.vt_susp if r.vt_susp is not none else '—' }}</td>
+                <td>{{ r.vt_harm if r.vt_harm is not none else '—' }}</td>
+                <td>{{ r.abuse_score if r.abuse_score is not none else '—' }}</td>
+                <td>{{ r.shodan_ports if r.shodan_ports else '—' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="text-muted small">All entries have been saved to History.</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+</body>
+</html>
+

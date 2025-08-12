@@ -1,0 +1,13 @@
+
+services:
+  misp:
+    image: circl/misp:latest
+    platform: linux/amd64
+    ports:
+      - "8080:80"  
+    environment:
+      MISP_ADMIN_EMAIL: admin@admin.test
+      MISP_ADMIN_PASSPHRASE: admin
+      MISP_ADMIN_API_KEY: admin_key
+      MISP_BASEURL: http://localhost:8080
+    restart: unless-stopped

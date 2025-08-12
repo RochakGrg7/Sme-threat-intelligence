@@ -1,0 +1,99 @@
+/* ===== Academic Clean Theme ===== */
+
+/* Global background and text */
+body {
+    background-color: #121212;  /* dark background */
+    color: #f5f5f5;             /* light text */
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    line-height: 1.6;
+}
+
+/* Navbar */
+.navbar {
+    background-color: #1e1e1e !important;
+    border-bottom: 1px solid #333;
+}
+
+.navbar-brand, .navbar-nav .nav-link {
+    color: #ffffff !important;
+}
+
+.navbar-brand:hover, .navbar-nav .nav-link:hover {
+    color: #ffc107 !important;
+}
+
+/* Cards */
+.card {
+    background-color: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 10px;
+}
+
+.card-title {
+    color: #ffffff;
+}
+
+/* Buttons */
+.btn-primary {
+    background-color: #007bff;
+    border-color: #007bff;
+}
+
+.btn-primary:hover {
+    background-color: #0056b3;
+    border-color: #004085;
+}
+
+.btn-outline-secondary {
+    color: #f5f5f5;
+    border-color: #888;
+}
+
+.btn-outline-secondary:hover {
+    background-color: #888;
+    color: #121212;
+}
+
+/* Tables */
+table {
+    color: #f5f5f5;
+}
+
+thead {
+    background-color: #333;
+    color: #ffffff;
+}
+
+tbody tr:hover {
+    background-color: #222;
+}
+
+/* Alerts */
+.alert {
+    color: #ffffff;
+}
+
+.alert-warning {
+    background-color: #ff9800;
+    color: #121212;
+}
+
+.alert-danger {
+    background-color: #e53935;
+    color: #ffffff;
+}
+
+.alert-info {
+    background-color: #2196f3;
+    color: #ffffff;
+}
+
+/* Links */
+a {
+    color: #80cbc4;
+}
+
+a:hover {
+    color: #4db6ac;
+}
+
